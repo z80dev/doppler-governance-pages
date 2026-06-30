@@ -1,0 +1,1309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gov Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --ink: #16202a;
+      --muted: #64717f;
+      --line: #d9e0e7;
+      --accent: #0f766e;
+      --accent-ink: #ecfdf5;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --ok: #166534;
+      --code: #eef2f7;
+      --shadow: 0 1px 2px rgba(22, 32, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .shell {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.1;
+      font-weight: 720;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 180px 170px 170px auto;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    input, select, button {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 0 12px;
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 104px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 0 12px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      opacity: 0.64;
+      cursor: progress;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat, .proposal {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .stat {
+      padding: 14px;
+      min-height: 82px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      margin-top: 6px;
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 740;
+    }
+
+    .breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .breakdown-group {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip, .badge {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 650;
+      background: #edf5f4;
+      color: #115e59;
+      white-space: nowrap;
+    }
+
+    .attack-badge {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+
+    .impact-badge {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .control-badge {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .reason {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge[data-state="Active"], .badge[data-state="Pending"] {
+      background: #fff7ed;
+      color: var(--warn);
+    }
+
+    .badge[data-state="Defeated"], .badge[data-state="Canceled"], .badge[data-state="Expired"] {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+
+    .badge[data-state="Succeeded"], .badge[data-state="Queued"], .badge[data-state="Executed"] {
+      background: #f0fdf4;
+      color: var(--ok);
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .view-tab {
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      width: auto;
+    }
+
+    .view-tab.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    details.proposal {
+      overflow: clip;
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px;
+      padding-right: 48px;
+      position: relative;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary::after {
+      content: "+";
+      position: absolute;
+      top: 50%;
+      right: 16px;
+      width: 22px;
+      height: 22px;
+      transform: translateY(-50%);
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-weight: 720;
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: "-";
+    }
+
+    .proposal-top {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(150px, 0.55fr) minmax(150px, 0.65fr) auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .title {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .token {
+      font-weight: 720;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .description {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .kv {
+      min-width: 0;
+    }
+
+    .kv-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .kv-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 650;
+    }
+
+    .proposal-body {
+      border-top: 1px solid var(--line);
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .section-title {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 720;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .rows {
+      display: grid;
+      gap: 6px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .row span:first-child {
+      color: var(--muted);
+    }
+
+    .row span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    code {
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 6px;
+      background: var(--code);
+      padding: 1px 5px;
+      color: #263445;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: grid;
+      gap: 8px;
+    }
+
+    .action {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .empty, .error {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .error {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+    }
+
+    @media (max-width: 920px) {
+      .toolbar, .proposal-top, .grid, .breakdown {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      header {
+        display: grid;
+      }
+
+      .header-actions {
+        justify-content: stretch;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .nav-link {
+        justify-content: center;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shell {
+        width: min(100vw - 20px, 1440px);
+        padding-top: 16px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .row, .action {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>Gov Monitor</h1>
+        <div class="meta" id="stateMeta">Loading</div>
+      </div>
+      <div class="header-actions">
+        <a class="nav-link" href="./delegate.html">Delegate tokens</a>
+        <button id="refresh" type="button" aria-label="Refresh proposals">Refresh</button>
+      </div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="breakdown">
+      <div class="breakdown-group">
+        <div class="section-title">Risk signals</div>
+        <div class="chips" id="attackChips"></div>
+      </div>
+      <div class="breakdown-group">
+        <div class="section-title">Chains</div>
+        <div class="chips" id="chainChips"></div>
+      </div>
+      <div class="breakdown-group">
+        <div class="section-title">States</div>
+        <div class="chips" id="stateChips"></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input id="search" type="search" autocomplete="off" placeholder="Search token, proposer, proposal, action, calldata">
+      <select id="scopeFilter" aria-label="Scope filter">
+        <option value="attacks">Risk candidates</option>
+        <option value="open">All open proposals</option>
+        <option value="all">All fetched proposals</option>
+      </select>
+      <select id="chainFilter" aria-label="Chain filter"></select>
+      <select id="stateFilter" aria-label="State filter"></select>
+      <button id="clear" type="button">Clear</button>
+    </section>
+
+    <section class="view-tabs" aria-label="Dashboard view">
+      <button class="view-tab active" id="tokenView" type="button">Tokens</button>
+      <button class="view-tab" id="proposalView" type="button">Proposals</button>
+    </section>
+
+    <section class="list" id="proposalList"></section>
+  </main>
+
+  <script>
+    const state = {
+      payload: null,
+      search: '',
+      scope: 'attacks',
+      chain: 'all',
+      proposalState: 'all',
+      view: 'tokens'
+    };
+
+    const els = {
+      refresh: document.getElementById('refresh'),
+      clear: document.getElementById('clear'),
+      search: document.getElementById('search'),
+      scopeFilter: document.getElementById('scopeFilter'),
+      chainFilter: document.getElementById('chainFilter'),
+      stateFilter: document.getElementById('stateFilter'),
+      tokenView: document.getElementById('tokenView'),
+      proposalView: document.getElementById('proposalView'),
+      stateMeta: document.getElementById('stateMeta'),
+      stats: document.getElementById('stats'),
+      attackChips: document.getElementById('attackChips'),
+      chainChips: document.getElementById('chainChips'),
+      stateChips: document.getElementById('stateChips'),
+      proposalList: document.getElementById('proposalList')
+    };
+
+    els.refresh.addEventListener('click', load);
+    els.clear.addEventListener('click', () => {
+      state.search = '';
+      state.scope = 'attacks';
+      state.chain = 'all';
+      state.proposalState = 'all';
+      els.search.value = '';
+      els.scopeFilter.value = 'attacks';
+      els.chainFilter.value = 'all';
+      els.stateFilter.value = 'all';
+      render();
+    });
+    els.tokenView.addEventListener('click', () => {
+      state.view = 'tokens';
+      render();
+    });
+    els.proposalView.addEventListener('click', () => {
+      state.view = 'proposals';
+      render();
+    });
+    els.search.addEventListener('input', (event) => {
+      state.search = event.target.value.toLowerCase().trim();
+      render();
+    });
+    els.scopeFilter.addEventListener('change', (event) => {
+      state.scope = event.target.value;
+      render();
+    });
+    els.chainFilter.addEventListener('change', (event) => {
+      state.chain = event.target.value;
+      render();
+    });
+    els.stateFilter.addEventListener('change', (event) => {
+      state.proposalState = event.target.value;
+      render();
+    });
+
+    async function load() {
+      els.refresh.disabled = true;
+
+      try {
+        const response = await fetch('./proposals.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(await response.text());
+        state.payload = await response.json();
+        render();
+      } catch (error) {
+        els.proposalList.innerHTML = '<div class="error">' + escapeHtml(error.message || String(error)) + '</div>';
+      } finally {
+        els.refresh.disabled = false;
+      }
+    }
+
+    function render() {
+      if (!state.payload) return;
+
+      renderMeta();
+      renderStats();
+      renderFilters();
+      renderBreakdowns();
+      renderView();
+    }
+
+    function renderMeta() {
+      const file = state.payload.stateFile;
+      const updated = file.exists && file.updatedAt ? formatDate(file.updatedAt) : 'state file missing';
+      els.stateMeta.textContent = state.payload.statePath + ' · ' + updated;
+    }
+
+    function renderStats() {
+      const summary = state.payload.summary;
+      els.stats.innerHTML = [
+        stat('Unattacked exposure', summary.vulnerableUnattacked),
+        stat('Confirmed drained', summary.confirmedDrained),
+        stat('Open at risk', summary.openAtRisk),
+        stat('Control damage', summary.governanceControlDamage)
+      ].join('');
+    }
+
+    function renderFilters() {
+      const chains = state.payload.summary.chains;
+      const states = state.payload.summary.states;
+      const scopeValue = els.scopeFilter.value || state.scope;
+      const chainValue = els.chainFilter.value || state.chain;
+      const stateValue = els.stateFilter.value || state.proposalState;
+
+      els.chainFilter.innerHTML = '<option value="all">All chains</option>' + chains.map((chain) => {
+        const value = String(chain.chainId);
+        return '<option value="' + escapeAttr(value) + '">' + escapeHtml(chain.chainName) + ' (' + chain.count + ')</option>';
+      }).join('');
+      els.stateFilter.innerHTML = '<option value="all">All states</option>' + states.map((item) => {
+        return '<option value="' + escapeAttr(item.state) + '">' + escapeHtml(item.state) + ' (' + item.count + ')</option>';
+      }).join('');
+
+      els.scopeFilter.value = ['attacks', 'open', 'all'].includes(scopeValue) ? scopeValue : 'attacks';
+      els.chainFilter.value = [...els.chainFilter.options].some((option) => option.value === chainValue) ? chainValue : 'all';
+      els.stateFilter.value = [...els.stateFilter.options].some((option) => option.value === stateValue) ? stateValue : 'all';
+      state.scope = els.scopeFilter.value;
+      state.chain = els.chainFilter.value;
+      state.proposalState = els.stateFilter.value;
+    }
+
+    function renderBreakdowns() {
+      const summary = state.payload.summary;
+      els.attackChips.innerHTML = [
+        ['Candidates', summary.attackCandidates],
+        ['Buy back and burn Q1', summary.attackDescriptionMatches],
+        ['Exact actions', summary.attackExactActionMatches],
+        ['Action shape', summary.attackShapeMatches],
+        ['WETH proceeds', summary.confirmedWethProceeds],
+        ['Open WETH at risk', summary.openWethAtRisk],
+        ['Unattacked WETH', summary.vulnerableUnattackedWethAtRisk],
+        ['Omitted LP positions', summary.omittedControlledLp],
+        ['Omitted LP WETH', summary.omittedControlledLpWethAtRisk]
+      ].map(([label, count]) => '<span class="chip reason">' + escapeHtml(label) + ' · ' + count + '</span>').join('');
+      els.chainChips.innerHTML = state.payload.summary.chains.map((chain) => {
+        return '<span class="chip">' + escapeHtml(chain.chainName) + ' · ' + chain.count + '</span>';
+      }).join('') || '<span class="chip">None</span>';
+      els.stateChips.innerHTML = state.payload.summary.states.map((item) => {
+        return '<span class="chip">' + escapeHtml(item.state) + ' · ' + item.count + '</span>';
+      }).join('') || '<span class="chip">None</span>';
+    }
+
+    function renderView() {
+      els.tokenView.classList.toggle('active', state.view === 'tokens');
+      els.proposalView.classList.toggle('active', state.view === 'proposals');
+      if (state.view === 'tokens') renderTokens();
+      else renderProposals();
+    }
+
+    function renderTokens() {
+      const groups = tokenGroups(filteredProposals(), filteredAtRiskTokens());
+
+      if (groups.length === 0) {
+        els.proposalList.innerHTML = '<div class="empty">No token risk groups found for the current filters.</div>';
+        return;
+      }
+
+      els.proposalList.innerHTML = groups.map(renderTokenGroup).join('');
+    }
+
+    function tokenGroups(proposals, atRiskTokens) {
+      const groups = new Map();
+
+      for (const token of atRiskTokens) {
+        const key = token.chainId + ':' + token.asset.toLowerCase();
+        const group = groups.get(key) || emptyTokenGroup(key, token.chainId, token.chainName, token.tokenLabel, token.asset, token.assetUrl);
+
+        group.atRiskTokens.push(token);
+        group.governors.set(token.governor.toLowerCase(), token.governorUrl);
+        group.timelocks.set(token.timelock.toLowerCase(), token.timelockUrl || addressUrlForChain(token.chainId, token.timelock));
+        for (const impact of token.atRisk || []) {
+          if (impact.asset.toLowerCase() === token.asset.toLowerCase() && impact.rawAmount) {
+            group.tokenAtRiskRaw += BigInt(impact.rawAmount);
+          }
+          group.openWethAtRiskRaw += wethImpactRaw(impact);
+          if (impact.assetType === 'lp-token') {
+            group.omittedLpCount += 1;
+            group.omittedLpWethRaw += wethImpactRaw(impact);
+          }
+        }
+        groups.set(key, group);
+      }
+
+      for (const proposal of proposals) {
+        if (!isRiskProposal(proposal)) continue;
+        const key = proposal.chainId + ':' + proposal.asset.toLowerCase();
+        const group = groups.get(key) || emptyTokenGroup(key, proposal.chainId, proposal.chainName, proposal.tokenLabel, proposal.asset, proposal.assetUrl);
+
+        group.proposals.push(proposal);
+        group.governors.set(proposal.governor.toLowerCase(), proposal.governorUrl);
+        group.timelocks.set(proposal.timelock.toLowerCase(), addressUrlForChain(proposal.chainId, proposal.timelock));
+        for (const impact of proposal.exploitImpact.atRisk || []) {
+          if (impact.asset.toLowerCase() === proposal.asset.toLowerCase() && impact.amountAtRiskRaw) {
+            group.tokenAtRiskRaw += BigInt(impact.amountAtRiskRaw);
+          }
+          group.openWethAtRiskRaw += wethImpactRaw(impact);
+        }
+        for (const impact of proposal.exploitImpact.unrequestedAtRisk || []) {
+          group.omittedLpCount += 1;
+          const omittedWeth = wethImpactRaw(impact);
+          group.omittedLpWethRaw += omittedWeth;
+          group.openWethAtRiskRaw += omittedWeth;
+        }
+        for (const proceeds of proposal.exploitImpact.saleProceeds || []) {
+          if (proceeds.asset.toLowerCase() === '0x4200000000000000000000000000000000000006') {
+            group.confirmedWethProceedsRaw += BigInt(proceeds.rawAmount);
+          }
+        }
+        groups.set(key, group);
+      }
+
+      return [...groups.values()].sort((a, b) => {
+        const wethDiff = b.openWethAtRiskRaw - a.openWethAtRiskRaw;
+        if (wethDiff !== 0n) return wethDiff > 0n ? 1 : -1;
+        return a.tokenLabel.localeCompare(b.tokenLabel);
+      });
+    }
+
+    function emptyTokenGroup(key, chainId, chainName, tokenLabel, asset, assetUrl) {
+      return {
+        key,
+        chainId,
+        chainName,
+        tokenLabel,
+        asset,
+        assetUrl,
+        proposals: [],
+        atRiskTokens: [],
+        governors: new Map(),
+        timelocks: new Map(),
+        openWethAtRiskRaw: 0n,
+        tokenAtRiskRaw: 0n,
+        confirmedWethProceedsRaw: 0n,
+        omittedLpCount: 0,
+        omittedLpWethRaw: 0n
+      };
+    }
+
+    function renderTokenGroup(group) {
+      const openCount = group.proposals.filter((proposal) => proposal.isOpenOrPending).length;
+      const executedCount = group.proposals.filter((proposal) => proposal.proposalState === 'Executed').length;
+      const unattackedCount = group.atRiskTokens.length;
+      const tokenSymbol = tokenSymbolFromLabel(group.tokenLabel);
+      const summaryRows = [
+        ['Token', link(group.assetUrl, group.tokenLabel)],
+        ['Asset contract', link(group.assetUrl, shorten(group.asset, 8, 6))],
+        ['Governors', [...group.governors.entries()].map(([address, url]) => link(url, shorten(address, 8, 6))).join(' ')],
+        ['Timelocks', [...group.timelocks.entries()].map(([address, url]) => link(url, shorten(address, 8, 6))).join(' ')],
+        ['Direct token at risk', group.tokenAtRiskRaw > 0n ? code(formatTokenRaw(group.tokenAtRiskRaw, tokenSymbol)) : code('0')],
+        ['WETH at risk', code(formatWethRaw(group.openWethAtRiskRaw))],
+        ['Confirmed WETH proceeds', code(formatWethRaw(group.confirmedWethProceedsRaw))],
+        ['Omitted LP positions', group.omittedLpCount ? code(group.omittedLpCount + ' · ' + formatWethRaw(group.omittedLpWethRaw)) : code('0')]
+      ];
+
+      return '<details class="proposal">' +
+        '<summary>' +
+          '<div class="proposal-top">' +
+            '<div class="title">' +
+              '<div class="token">' + link(group.assetUrl, group.tokenLabel) + '</div>' +
+              '<div class="description">' + escapeHtml(group.chainName) + ' · token risk summary</div>' +
+            '</div>' +
+            '<div class="kv"><div class="kv-label">Direct token at risk</div><div class="kv-value">' + escapeHtml(group.tokenAtRiskRaw > 0n ? formatTokenRaw(group.tokenAtRiskRaw, tokenSymbol) : '0') + '</div></div>' +
+            '<div class="kv"><div class="kv-label">WETH exposure</div><div class="kv-value">' + escapeHtml(formatWethRaw(group.openWethAtRiskRaw)) + '</div></div>' +
+            '<div class="chips">' + (unattackedCount ? '<span class="badge impact-badge">' + unattackedCount + ' unattacked</span>' : '') + '<span class="badge impact-badge">' + openCount + ' open</span><span class="badge">' + group.proposals.length + ' proposals</span>' + (executedCount ? '<span class="badge" data-state="Executed">' + executedCount + ' executed</span>' : '') + (group.omittedLpCount ? '<span class="badge control-badge">LP custody</span>' : '') + '</div>' +
+          '</div>' +
+        '</summary>' +
+        '<div class="proposal-body">' +
+          '<div class="grid">' +
+            section('Token contracts', summaryRows) +
+            section('Risk totals', [
+              ['Unattacked exposure', code(unattackedCount)],
+              ['Open proposals', code(openCount)],
+              ['Executed proposals', code(executedCount)],
+              ['LP actions', code(group.proposals.flatMap((proposal) => proposal.exploitImpact.atRisk || []).filter((impact) => impact.assetType === 'lp-token').length)],
+              ['LP custody', group.omittedLpCount ? '<span class="badge control-badge">found</span>' : '<span class="badge">none found</span>']
+            ]) +
+            section('Proposal states', tokenStateRows(group.proposals)) +
+          '</div>' +
+          (group.atRiskTokens.length ? section('Unattacked funds at risk', group.atRiskTokens.map((token) => ['Exposure', renderAtRiskToken(token)])) : '') +
+          section('Per-proposal risk', group.proposals.map((proposal) => [proposal.proposalState, renderTokenProposal(proposal)])) +
+        '</div>' +
+      '</details>';
+    }
+
+    function renderAtRiskToken(token) {
+      const risks = (token.atRisk || []).map((impact) => renderAtRiskAsset(impact, token));
+      return [
+        link(token.tokenUrl, token.tokenLabel),
+        '<span class="badge impact-badge">unattacked</span>',
+        token.migrationType ? code(token.migrationType) : '',
+        risks.join('<br>')
+      ].filter(Boolean).join(' · ');
+    }
+
+    function renderAtRiskAsset(impact, token) {
+      const underlying = (impact.lpUnderlying || []).map((entry) => {
+        return link(addressUrlForChain(token.chainId, entry.asset), shorten(entry.asset, 8, 6)) + ' ' + code(entry.formattedAmount);
+      });
+      return '<span>' + [
+        escapeHtml(impact.kind),
+        link(addressUrlForChain(token.chainId, impact.asset), shorten(impact.asset, 8, 6)),
+        code(impact.formattedAmount)
+      ].join(' · ') + (underlying.length ? '<br><span class="meta">LP underlying at risk: ' + underlying.join(' · ') + '</span>' : '') + '</span>';
+    }
+
+    function renderTokenProposal(proposal) {
+      const risks = [
+        ...(proposal.exploitImpact.atRisk || []).map((impact) => renderImpact(impact, proposal)),
+        ...(proposal.exploitImpact.unrequestedAtRisk || []).map((impact) => renderImpact(impact, proposal)),
+        ...(proposal.exploitImpact.stolen || []).map((impact) => renderImpact(impact, proposal)),
+        ...(proposal.exploitImpact.saleProceeds || []).map((proceeds) => renderSaleProceeds(proceeds))
+      ];
+      return [
+        link(proposal.txUrl, shorten(proposal.transactionHash || proposal.txUrl, 10, 8)),
+        '<span class="badge" data-state="' + escapeAttr(proposal.proposalState) + '">' + escapeHtml(proposal.proposalState) + '</span>',
+        code(shorten(proposal.proposalId, 14, 8)),
+        risks.length ? risks.join('<br>') : escapeHtml(impactLabel(proposal.exploitImpact.classification))
+      ].join(' · ');
+    }
+
+    function tokenStateRows(proposals) {
+      return countByClient(proposals, (proposal) => proposal.proposalState)
+        .map(([label, count]) => [label, code(count)])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    }
+
+    function countByClient(items, keyFn) {
+      const counts = new Map();
+      for (const item of items) {
+        const key = keyFn(item);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      return [...counts.entries()];
+    }
+
+    function wethImpactRaw(impact) {
+      const rawAmount = impact.amountAtRiskRaw || impact.rawAmount;
+      const direct = impact.asset && impact.asset.toLowerCase() === '0x4200000000000000000000000000000000000006' && rawAmount
+        ? BigInt(rawAmount)
+        : 0n;
+      const underlying = (impact.lpUnderlying || [])
+        .filter((entry) => entry.asset.toLowerCase() === '0x4200000000000000000000000000000000000006')
+        .reduce((total, entry) => total + BigInt(entry.rawAmount), 0n);
+      return direct + underlying;
+    }
+
+    function formatWethRaw(value) {
+      return formatRawUnits(value, 18) + ' WETH';
+    }
+
+    function formatTokenRaw(value, symbol) {
+      return formatRawUnits(value, 18) + (symbol ? ' ' + symbol : '');
+    }
+
+    function formatRawUnits(value, decimals) {
+      const raw = BigInt(value);
+      const base = 10n ** BigInt(decimals);
+      const whole = raw / base;
+      const fraction = raw % base;
+      if (fraction === 0n) return whole.toString();
+      return whole.toString() + '.' + fraction.toString().padStart(decimals, '0').replace(/0+$/, '');
+    }
+
+    function tokenSymbolFromLabel(label) {
+      return String(label || '').split(' - ')[0] || '';
+    }
+
+    function addressUrlForChain(chainId, address) {
+      const explorers = {
+        1: 'https://etherscan.io',
+        130: 'https://uniscan.xyz',
+        8453: 'https://basescan.org',
+        57073: 'https://explorer.inkonchain.com',
+        11155111: 'https://sepolia.etherscan.io',
+        84532: 'https://sepolia.basescan.org'
+      };
+      const explorer = explorers[Number(chainId)];
+      return explorer ? explorer + '/address/' + address : address;
+    }
+
+    function renderProposals() {
+      const proposals = filteredProposals();
+
+      if (proposals.length === 0) {
+        const message = state.scope === 'attacks'
+          ? 'No risk candidates found in fetched proposal records.'
+          : 'No fetched proposal records found.';
+        els.proposalList.innerHTML = '<div class="empty">' + message + '</div>';
+        return;
+      }
+
+      els.proposalList.innerHTML = proposals.map(renderProposal).join('');
+    }
+
+    function isRiskProposal(proposal) {
+      return proposal.governanceAttack.isCandidate
+        || proposal.exploitImpact.classification !== 'none'
+        || (proposal.exploitImpact.atRisk || []).length > 0
+        || (proposal.exploitImpact.unrequestedAtRisk || []).length > 0
+        || (proposal.exploitImpact.saleProceeds || []).length > 0;
+    }
+
+    function filteredProposals() {
+      return state.payload.proposals.filter((proposal) => {
+        if (state.scope === 'attacks' && !proposal.governanceAttack.isCandidate) return false;
+        if (state.scope === 'open' && !proposal.isOpenOrPending) return false;
+        if (state.chain !== 'all' && String(proposal.chainId) !== state.chain) return false;
+        if (state.proposalState !== 'all' && proposal.proposalState !== state.proposalState) return false;
+        if (!state.search) return true;
+
+        return searchableText(proposal).includes(state.search);
+      });
+    }
+
+    function filteredAtRiskTokens() {
+      return (state.payload.atRiskTokens || []).filter((token) => {
+        if (state.scope === 'open') return false;
+        if (state.chain !== 'all' && String(token.chainId) !== state.chain) return false;
+        if (state.proposalState !== 'all') return false;
+        if (!state.search) return true;
+
+        return atRiskTokenSearchableText(token).includes(state.search);
+      });
+    }
+
+    function atRiskTokenSearchableText(token) {
+      return [
+        token.tokenLabel,
+        token.chainName,
+        token.asset,
+        token.governor,
+        token.timelock,
+        token.migrationPool || '',
+        token.numeraire || '',
+        token.migrationType || '',
+        ...(token.atRisk || []).flatMap((impact) => [
+          impact.kind,
+          impact.asset,
+          impact.assetSymbol || '',
+          impact.assetType,
+          impact.formattedAmount,
+          ...(impact.lpUnderlying || []).flatMap((entry) => [
+            entry.asset,
+            entry.assetSymbol || '',
+            entry.formattedAmount
+          ])
+        ])
+      ].join(' ').toLowerCase();
+    }
+
+    function searchableText(proposal) {
+      return [
+        proposal.tokenLabel,
+        proposal.chainName,
+        proposal.description,
+        proposal.proposalId,
+        proposal.proposer,
+        proposal.asset,
+        proposal.governor,
+        proposal.timelock,
+        proposal.proposalState,
+        proposal.outcome,
+        proposal.transactionHash,
+        proposal.exploitImpact.classification,
+        proposal.exploitImpact.notes.join(' '),
+        ...proposal.exploitImpact.stolen.flatMap(impactSearchText),
+        ...proposal.exploitImpact.atRisk.flatMap(impactSearchText),
+        ...proposal.exploitImpact.unrequestedAtRisk.flatMap(impactSearchText),
+        ...proposal.exploitImpact.saleProceeds.flatMap((proceeds) => [
+          proceeds.asset,
+          proceeds.assetSymbol || '',
+          proceeds.formattedAmount,
+          proceeds.from || '',
+          proceeds.to || '',
+          proceeds.venue || '',
+          proceeds.txHash
+        ]),
+        proposal.governanceAttack.reasons.map((reason) => reason.label + ' ' + reason.detail).join(' '),
+        ...proposal.actions.flatMap((action) => [
+          action.target,
+          action.signature,
+          action.selector,
+          action.calldata,
+          action.decodedSource,
+          action.decodedSignature || '',
+          action.decodedSummary,
+          ...action.decodedArgs,
+          ...action.possibleSignatures
+        ])
+      ].join(' ').toLowerCase();
+    }
+
+    function renderProposal(proposal) {
+      const attackBadge = proposal.governanceAttack.isCandidate
+        ? '<span class="badge attack-badge">Risk candidate</span>'
+        : '';
+      const impactBadge = proposal.exploitImpact.classification !== 'none'
+        ? '<span class="badge ' + impactBadgeClass(proposal.exploitImpact.classification) + '">' + escapeHtml(impactLabel(proposal.exploitImpact.classification)) + '</span>'
+        : '';
+      return '<details class="proposal">' +
+        '<summary>' +
+          '<div class="proposal-top">' +
+            '<div class="title">' +
+              '<div class="token">' + link(proposal.tokenUrl, proposal.tokenLabel) + '</div>' +
+              '<div class="description">' + escapeHtml(proposal.description || '(empty description)') + '</div>' +
+            '</div>' +
+            '<div class="kv"><div class="kv-label">Chain</div><div class="kv-value">' + escapeHtml(proposal.chainName) + ' · ' + proposal.chainId + '</div></div>' +
+            '<div class="kv"><div class="kv-label">Proposal</div><div class="kv-value">' + code(shorten(proposal.proposalId, 14, 8)) + '</div></div>' +
+            '<div class="chips">' + impactBadge + attackBadge + '<span class="badge" data-state="' + escapeAttr(proposal.proposalState) + '">' + escapeHtml(proposal.proposalState) + '</span></div>' +
+          '</div>' +
+        '</summary>' +
+        '<div class="proposal-body">' +
+          '<div class="grid">' +
+            section('Addresses', [
+              ['Asset', link(proposal.assetUrl, shorten(proposal.asset, 8, 6))],
+              ['Governor', link(proposal.governorUrl, shorten(proposal.governor, 8, 6))],
+              ['Timelock', code(shorten(proposal.timelock, 8, 6))],
+              ['Proposer', link(proposal.proposerUrl, shorten(proposal.proposer, 8, 6))]
+            ]) +
+            section('Timing', [
+              ['Created', blockRef(proposal.createdBlock)],
+              ['Vote start', blockRef(proposal.voteStart)],
+              ['Vote end', blockRef(proposal.voteEnd)],
+              ['Indexed', escapeHtml(formatDate(proposal.indexedAt))]
+            ]) +
+            section('Votes', voteRows(proposal)) +
+          '</div>' +
+          section('Exploit impact', exploitImpactRows(proposal)) +
+          section('Risk signals', attackRows(proposal)) +
+          section('Status', statusRows(proposal)) +
+          section('Actions', actionRows(proposal)) +
+        '</div>' +
+      '</details>';
+    }
+
+    function voteRows(proposal) {
+      const votes = proposal.voteTotals || {};
+      const settings = proposal.governorSettings || {};
+      return [
+        ['For', code(votes.forVotes || 'n/a')],
+        ['Against', code(votes.againstVotes || 'n/a')],
+        ['Abstain', code(votes.abstainVotes || 'n/a')],
+        ['Quorum', code(votes.quorum || 'n/a')],
+        ['Threshold', code(settings.proposalThreshold || 'n/a')],
+        ['Period', code(settings.votingPeriod || 'n/a')]
+      ];
+    }
+
+    function statusRows(proposal) {
+      const rows = proposal.statusIndicators.map((indicator) => [indicator.label, escapeHtml(indicator.value)]);
+      if (proposal.outcome && !rows.some(([label]) => label === 'Outcome')) rows.unshift(['Outcome', escapeHtml(proposal.outcome)]);
+      rows.push(['Transaction', link(proposal.txUrl, shorten(proposal.txUrl, 30, 12))]);
+      rows.push(['Tx hash', code(proposal.transactionHash || 'n/a')]);
+      rows.push(['Log index', code(proposal.logIndex === null || proposal.logIndex === undefined ? 'n/a' : proposal.logIndex)]);
+      return rows;
+    }
+
+    function exploitImpactRows(proposal) {
+      const rows = [['Classification', escapeHtml(impactLabel(proposal.exploitImpact.classification))]];
+
+      for (const impact of proposal.exploitImpact.stolen) {
+        rows.push(['Stolen', renderImpact(impact, proposal)]);
+      }
+
+      for (const impact of proposal.exploitImpact.atRisk) {
+        rows.push(['At risk', renderImpact(impact, proposal)]);
+      }
+
+      for (const impact of proposal.exploitImpact.unrequestedAtRisk) {
+        rows.push(['Governance-controlled LP', renderImpact(impact, proposal)]);
+      }
+
+      for (const proceeds of proposal.exploitImpact.saleProceeds) {
+        rows.push(['Sale proceeds', renderSaleProceeds(proceeds)]);
+      }
+
+      for (const note of proposal.exploitImpact.notes) {
+        rows.push(['Note', escapeHtml(note)]);
+      }
+
+      return rows;
+    }
+
+    function renderImpact(impact, proposal) {
+      const amount = impact.amountAtRiskFormatted || impact.formattedAmount || impact.rawAmount || 'unknown amount';
+      const asset = impact.assetSymbol ? escapeHtml(impact.assetSymbol) : code(shorten(impact.asset, 8, 6));
+      const recipient = impact.recipient ? ' -> ' + code(shorten(impact.recipient, 8, 6)) : '';
+      const parts = [
+        code(amount) + ' ' + asset,
+        link(addressUrlForChain(proposal.chainId, impact.asset), shorten(impact.asset, 8, 6)),
+        escapeHtml(impact.riskCategory),
+        recipient,
+        impact.requestedFormatted ? 'requested ' + code(impact.requestedFormatted) : '',
+        impact.sourceBalanceFormatted ? 'timelock balance ' + code(impact.sourceBalanceFormatted) : '',
+        impact.amountShareOfSourceBalance ? 'share ' + code(impact.amountShareOfSourceBalance) : '',
+        impact.omittedFromProposal ? '<span class="badge control-badge">not included in proposal</span>' : '',
+        impact.blockNumber ? 'block ' + code(impact.blockNumber) : ''
+      ].filter(Boolean);
+      const underlying = (impact.lpUnderlying || []).map((entry) => {
+        const label = entry.assetSymbol ? escapeHtml(entry.assetSymbol) : code(shorten(entry.asset, 8, 6));
+        return code(entry.formattedAmount) + ' ' + label;
+      });
+      return '<span>' + parts.join(' · ') + (underlying.length ? '<br><span class="meta">LP underlying at risk: ' + underlying.join(' · ') + '</span>' : '') + '</span>';
+    }
+
+    function renderSaleProceeds(proceeds) {
+      const parts = [
+        code(proceeds.formattedAmount),
+        proceeds.venue ? 'via ' + code(shorten(proceeds.venue, 8, 6)) : '',
+        proceeds.to ? 'to ' + code(shorten(proceeds.to, 8, 6)) : '',
+        proceeds.txHash ? link(txUrl(proceeds.txHash), shorten(proceeds.txHash, 10, 8)) : ''
+      ].filter(Boolean);
+      return parts.join(' ');
+    }
+
+    function impactSearchText(impact) {
+      return [
+        impact.riskCategory,
+        impact.asset,
+        impact.assetSymbol || '',
+        impact.assetType,
+        impact.source,
+        impact.recipient || '',
+        impact.rawAmount || '',
+        impact.formattedAmount || '',
+        impact.requestedFormatted || '',
+        impact.sourceBalanceFormatted || '',
+        impact.amountAtRiskFormatted || '',
+        impact.amountShareOfSourceBalance || '',
+        impact.omittedFromProposal ? 'omitted from proposal governance controlled lp' : '',
+        ...(impact.lpUnderlying || []).flatMap((entry) => [
+          entry.asset,
+          entry.assetSymbol || '',
+          entry.formattedAmount
+        ])
+      ];
+    }
+
+    function impactLabel(classification) {
+      return {
+        'confirmed-drained': 'Confirmed drained',
+        'at-risk-open-proposal': 'Open at risk',
+        'governance-control-damage': 'Control damage',
+        watchlist: 'Watchlist',
+        none: 'None'
+      }[classification] || classification;
+    }
+
+    function impactBadgeClass(classification) {
+      if (classification === 'governance-control-damage') return 'control-badge';
+      if (classification === 'confirmed-drained' || classification === 'at-risk-open-proposal') return 'impact-badge';
+      return 'reason';
+    }
+
+    function txUrl(hash) {
+      return hash ? 'https://basescan.org/tx/' + hash : '';
+    }
+
+    function attackRows(proposal) {
+      if (!proposal.governanceAttack.isCandidate) {
+        return [['Classification', 'No current risk match']];
+      }
+
+      const rows = proposal.governanceAttack.reasons.map((reason) => [
+        reason.label,
+        escapeHtml(reason.detail)
+      ]);
+
+      rows.push(['Exact fingerprint', code(shorten(proposal.governanceAttack.exactActionFingerprint || 'n/a', 46, 20))]);
+      rows.push(['Shape fingerprint', code(shorten(proposal.governanceAttack.actionShapeFingerprint || 'n/a', 46, 20))]);
+      return rows;
+    }
+
+    function actionRows(proposal) {
+      if (proposal.actions.length === 0) return [['Actions', 'None']];
+
+      return [[
+        'Actions',
+        '<div class="actions">' + proposal.actions.map((action) => {
+          const label = action.signature || action.selector || 'call';
+          const args = action.decodedArgs.length > 0
+            ? '<div class="row"><span>Args</span><span>' + action.decodedArgs.map(code).join(' ') + '</span></div>'
+            : '';
+          const candidates = action.possibleSignatures.length > 0
+            ? '<div class="row"><span>4byte</span><span>' + action.possibleSignatures.map(code).join(' ') + '</span></div>'
+            : '';
+          const decodedSignature = action.decodedSignature
+            ? '<div class="row"><span>ABI</span><span>' + code(action.decodedSignature) + '</span></div>'
+            : '';
+
+          return '<div class="action">' +
+            '<div>' + code('#' + (action.index + 1)) + '</div>' +
+            '<div class="rows">' +
+              '<div class="row"><span>Call</span><span>' + code(label) + '</span></div>' +
+              '<div class="row"><span>Target</span><span>' + link(action.targetUrl, shorten(action.target, 8, 6)) + '</span></div>' +
+              '<div class="row"><span>Value</span><span>' + code(action.valueFormatted || action.valueWei + ' wei') + '</span></div>' +
+              '<div class="row"><span>Calldata</span><span>' + escapeHtml(String(action.calldataBytes)) + ' bytes · ' + code(action.selector || '0x') + '</span></div>' +
+              '<div class="row"><span>Raw calldata</span><span>' + code(action.calldata || '0x') + '</span></div>' +
+              '<div class="row"><span>Decode source</span><span>' + code(action.decodedSource || 'unknown') + '</span></div>' +
+              decodedSignature +
+              '<div class="row"><span>Decoded</span><span>' + escapeHtml(action.decodedSummary) + '</span></div>' +
+              args +
+              candidates +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>'
+      ]];
+    }
+
+    function section(title, rows) {
+      return '<div><div class="section-title">' + escapeHtml(title) + '</div><div class="rows">' + rows.map(([label, value]) => {
+        return '<div class="row"><span>' + escapeHtml(label) + '</span><span>' + value + '</span></div>';
+      }).join('') + '</div></div>';
+    }
+
+    function stat(label, value) {
+      return '<div class="stat"><div class="stat-label">' + escapeHtml(label) + '</div><div class="stat-value">' + value + '</div></div>';
+    }
+
+    function blockRef(block) {
+      if (!block) return code('n/a');
+      return code('#' + block.number) + ' ' + escapeHtml(displayTimestamp(block.timestamp || ''));
+    }
+
+    function displayTimestamp(value) {
+      if (!value || value.includes(' / ') || !value.endsWith(' UTC')) return value;
+      const date = new Date(value.replace(' UTC', 'Z').replace(' ', 'T'));
+      if (Number.isNaN(date.getTime())) return value;
+      return value + ' / ' + formatEasternDate(date);
+    }
+
+    function formatEasternDate(date) {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+        timeZoneName: 'short'
+      }).formatToParts(date);
+      const part = (type) => parts.find((entry) => entry.type === type)?.value || '';
+      const hour = part('hour') === '24' ? '00' : part('hour');
+      return part('year') + '-' + part('month') + '-' + part('day') + ' ' + hour + ':' + part('minute') + ':' + part('second') + ' ' + part('timeZoneName');
+    }
+
+    function link(url, label) {
+      if (!url || !String(url).startsWith('http')) return code(label || url || 'n/a');
+      return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noreferrer">' + escapeHtml(label || url) + '</a>';
+    }
+
+    function code(value) {
+      return '<code>' + escapeHtml(String(value)) + '</code>';
+    }
+
+    function shorten(value, start, end) {
+      value = String(value || '');
+      if (value.length <= start + end + 3) return value;
+      return value.slice(0, start) + '...' + value.slice(-end);
+    }
+
+    function formatDate(value) {
+      if (!value) return 'n/a';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value);
+    }
+
+    load();
+  </script>
+</body>
+</html>
